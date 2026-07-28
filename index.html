@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界 国別データ クイズ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+<div class="max-w-2xl mx-auto p-4">
+  <header class="text-center py-4">
+    <h1 class="text-3xl font-bold text-blue-400">🌍 世界国別データクイズ</h1>
+    <p class="text-gray-400 mt-1">人口・GDP・面積・首都を4択で回答しよう</p>
+  </header>
+
+  <!-- Setup -->
+  <div id="setupScreen">
+    <div class="bg-gray-800 rounded-xl p-6 mb-4">
+      <h2 class="text-lg font-bold mb-4 text-center">難易度・カテゴリを選択</h2>
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <button onclick="startQuiz('easy')" class="bg-green-700 hover:bg-green-600 text-white font-bold py-3 rounded-xl transition">
+          <div>🟢 初級</div><div class="text-xs">主要10カ国</div>
+        </button>
+        <button onclick="startQuiz('medium')" class="bg-yellow-700 hover:bg-yellow-600 text-white font-bold py-3 rounded-xl transition">
+          <div>🟡 中級</div><div class="text-xs">30カ国</div>
+        </button>
+        <button onclick="startQuiz('hard')" class="bg-red-700 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition">
+          <div>🔴 上級</div><div class="text-xs">全60カ国</div>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="flex items-center gap-2"><input type="checkbox" id="qPop" checked class="accent-blue-500"> 人口クイズ</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="qGdp" checked class="accent-blue-500"> GDPクイズ</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="qArea" checked class="accent-blue-500"> 面積クイズ</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="qCap" checked class="accent-blue-500"> 首都クイズ</label>
+      </div>
+    </div>
+    <div class="bg-gray-800 rounded-xl p-4">
+      <h2 class="text-lg font-bold text-yellow-400 mb-2">📊 スコア記録</h2>
+      <div id="scoreBoard" class="text-sm text-gray-300"></div>
+    </div>
+  </div>
+
+  <!-- Game -->
+  <div id="gameScreen" class="hidden">
+    <div class="flex justify-between items-center mb-3">
+      <div class="text-sm text-gray-400">問 <span id="qProgress">1/10</span></div>
+      <div class="text-sm">スコア: <span id="scoreDisplay" class="text-yellow-400 font-bold">0</span></div>
+      <div class="text-sm text-gray-400">⚠️ 弱点: <span id="weakCount">0</span>カ国</div>
+    </div>
+    <div class="bg-gray-800 rounded-2xl p-6 mb-4">
+      <div class="text-sm text-blue-400 font-bold mb-2" id="qType"></div>
+      <div class="text-xl font-bold text-white mb-6" id="qText" aria-live="polite"></div>
+      <div class="grid grid-cols-2 gap-3" id="optionBtns" role="group" aria-label="回答選択肢"></div>
+      <div id="qFeedback" class="mt-4 text-center font-bold text-lg min-h-8" aria-live="polite"></div>
+    </div>
+    <button onclick="nextQuestion()" id="nextBtn" class="hidden w-full bg-blue-700 hover:bg-blue-600 text-white font-bold py-3 rounded-xl transition">次の問題 →</button>
+  </div>
+
+  <!-- Result -->
+  <div id="resultScreen" class="hidden">
+    <div class="bg-gray-800 rounded-2xl p-6 text-center mb-4">
+      <div class="text-5xl mb-3">🏆</div>
+      <div class="text-2xl font-bold text-yellow-400 mb-2">クイズ終了！</div>
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <div class="bg-gray-700 rounded-lg p-3"><div class="text-xs text-gray-400">正解</div><div class="text-2xl font-bold text-green-400" id="rCorrect">0</div></div>
+        <div class="bg-gray-700 rounded-lg p-3"><div class="text-xs text-gray-400">精度</div><div class="text-2xl font-bold text-blue-400" id="rAccuracy">0%</div></div>
+        <div class="bg-gray-700 rounded-lg p-3"><div class="text-xs text-gray-400">弱点国</div><div class="text-2xl font-bold text-red-400" id="rWeak">0</div></div>
+      </div>
+      <div id="weakCountries" class="text-left text-sm text-gray-300 mb-4"></div>
+    </div>
+    <div class="flex gap-3">
+      <button onclick="showSetup()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl transition">設定に戻る</button>
+      <button onclick="reviewWeak()" id="reviewBtn" class="flex-1 bg-red-700 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition hidden">弱点を復習</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COUNTRIES = [
+  { name: "日本", cap: "東京", pop: 125.7, gdp: 4231, area: 378 },
+  { name: "アメリカ", cap: "ワシントンD.C.", pop: 331.4, gdp: 25463, area: 9834 },
+  { name: "中国", cap: "北京", pop: 1412, gdp: 17963, area: 9597 },
+  { name: "インド", cap: "ニューデリー", pop: 1407, gdp: 3389, area: 3287 },
+  { name: "ブラジル", cap: "ブラジリア", pop: 214.3, gdp: 1920, area: 8516 },
+  { name: "ロシア", cap: "モスクワ", pop: 144.1, gdp: 2240, area: 17098 },
+  { name: "ドイツ", cap: "ベルリン", pop: 83.2, gdp: 4072, area: 357 },
+  { name: "フランス", cap: "パリ", pop: 67.4, gdp: 2782, area: 643 },
+  { name: "イギリス", cap: "ロンドン", pop: 67.1, gdp: 3070, area: 244 },
+  { name: "イタリア", cap: "ローマ", pop: 59.6, gdp: 2010, area: 301 },
+  { name: "カナダ", cap: "オタワ", pop: 38.2, gdp: 2140, area: 9985 },
+  { name: "韓国", cap: "ソウル", pop: 51.7, gdp: 1673, area: 100 },
+  { name: "オーストラリア", cap: "キャンベラ", pop: 25.7, gdp: 1693, area: 7692 },
+  { name: "スペイン", cap: "マドリード", pop: 47.4, gdp: 1418, area: 506 },
+  { name: "メキシコ", cap: "メキシコシティ", pop: 126, gdp: 1294, area: 1964 },
+  { name: "インドネシア", cap: "ジャカルタ", pop: 273, gdp: 1319, area: 1905 },
+  { name: "オランダ", cap: "アムステルダム", pop: 17.6, gdp: 1012, area: 42 },
+  { name: "サウジアラビア", cap: "リヤド", pop: 35.0, gdp: 1108, area: 2150 },
+  { name: "トルコ", cap: "アンカラ", pop: 84.3, gdp: 905, area: 785 },
+  { name: "スイス", cap: "ベルン", pop: 8.7, gdp: 800, area: 41 },
+  { name: "アルゼンチン", cap: "ブエノスアイレス", pop: 45.6, gdp: 641, area: 2780 },
+  { name: "スウェーデン", cap: "ストックホルム", pop: 10.4, gdp: 594, area: 450 },
+  { name: "ポーランド", cap: "ワルシャワ", pop: 37.9, gdp: 674, area: 313 },
+  { name: "ベルギー", cap: "ブリュッセル", pop: 11.6, gdp: 594, area: 31 },
+  { name: "ノルウェー", cap: "オスロ", pop: 5.4, gdp: 579, area: 385 },
+  { name: "UAE", cap: "アブダビ", pop: 9.9, gdp: 422, area: 84 },
+  { name: "ナイジェリア", cap: "アブジャ", pop: 211, gdp: 440, area: 924 },
+  { name: "南アフリカ", cap: "プレトリア", pop: 60.0, gdp: 406, area: 1219 },
+  { name: "エジプト", cap: "カイロ", pop: 104, gdp: 387, area: 1001 },
+  { name: "タイ", cap: "バンコク", pop: 69.8, gdp: 500, area: 513 },
+  { name: "マレーシア", cap: "クアラルンプール", pop: 32.7, gdp: 373, area: 330 },
+  { name: "ベトナム", cap: "ハノイ", pop: 97.3, gdp: 362, area: 331 },
+  { name: "フィリピン", cap: "マニラ", pop: 113, gdp: 394, area: 300 },
+  { name: "パキスタン", cap: "イスラマバード", pop: 220, gdp: 348, area: 796 },
+  { name: "バングラデシュ", cap: "ダッカ", pop: 167, gdp: 416, area: 148 },
+  { name: "チリ", cap: "サンティアゴ", pop: 19.2, gdp: 317, area: 756 },
+  { name: "コロンビア", cap: "ボゴタ", pop: 51.2, gdp: 315, area: 1142 },
+  { name: "フィンランド", cap: "ヘルシンキ", pop: 5.5, gdp: 281, area: 338 },
+  { name: "デンマーク", cap: "コペンハーゲン", pop: 5.8, gdp: 395, area: 43 },
+  { name: "ポルトガル", cap: "リスボン", pop: 10.3, gdp: 254, area: 92 },
+  { name: "ギリシャ", cap: "アテネ", pop: 10.7, gdp: 219, area: 132 },
+  { name: "チェコ", cap: "プラハ", pop: 10.9, gdp: 290, area: 79 },
+  { name: "ルーマニア", cap: "ブカレスト", pop: 19.2, gdp: 299, area: 238 },
+  { name: "ハンガリー", cap: "ブダペスト", pop: 9.7, gdp: 183, area: 93 },
+  { name: "ニュージーランド", cap: "ウェリントン", pop: 5.1, gdp: 249, area: 268 },
+  { name: "シンガポール", cap: "シンガポール", pop: 5.9, gdp: 424, area: 0.7 },
+  { name: "イスラエル", cap: "エルサレム", pop: 9.4, gdp: 522, area: 21 },
+  { name: "アイルランド", cap: "ダブリン", pop: 5.1, gdp: 533, area: 70 },
+  { name: "オーストリア", cap: "ウィーン", pop: 9.0, gdp: 477, area: 84 },
+  { name: "カザフスタン", cap: "アスタナ", pop: 19.0, gdp: 220, area: 2725 },
+  { name: "エチオピア", cap: "アディスアベバ", pop: 120, gdp: 126, area: 1104 },
+  { name: "ケニア", cap: "ナイロビ", pop: 54.0, gdp: 110, area: 580 },
+  { name: "タンザニア", cap: "ドドマ", pop: 63.0, gdp: 75, area: 945 },
+  { name: "モロッコ", cap: "ラバト", pop: 37.1, gdp: 142, area: 447 },
+  { name: "ペルー", cap: "リマ", pop: 33.0, gdp: 242, area: 1285 },
+  { name: "クロアチア", cap: "ザグレブ", pop: 3.9, gdp: 73, area: 57 },
+  { name: "スロバキア", cap: "ブラチスラバ", pop: 5.5, gdp: 114, area: 49 },
+  { name: "スリランカ", cap: "スリジャヤワルデネプラコッテ", pop: 22.2, gdp: 84, area: 66 },
+  { name: "ミャンマー", cap: "ネーピードー", pop: 54.4, gdp: 65, area: 677 },
+  { name: "カンボジア", cap: "プノンペン", pop: 16.7, gdp: 28, area: 181 },
+];
+
+const DIFFICULTY_RANGE = { easy: 10, medium: 30, hard: 60 };
+const QTYPES = ['pop', 'gdp', 'area', 'cap'];
+const QTYPE_LABELS = { pop: '人口が最も多い国は？', gdp: 'GDPが最も高い国は？', area: '面積が最も広い国は？', cap: 'の首都は？' };
+const QTYPE_UNITS = { pop: '億人', gdp: '億USD', area: '千km²' };
+
+let pool, questions, qIdx, score, correct, weakCountries, difficulty;
+let scoreData = JSON.parse(localStorage.getItem('gdpquiz_scores') || '{}');
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz(diff) {
+  difficulty = diff;
+  const range = DIFFICULTY_RANGE[diff];
+  pool = COUNTRIES.slice(0, range);
+  weakCountries = JSON.parse(localStorage.getItem('gdpquiz_weak') || '[]');
+
+  // Determine question types
+  const enabledTypes = QTYPES.filter(t => document.getElementById('q' + t.charAt(0).toUpperCase() + t.slice(1)).checked);
+  if (enabledTypes.length === 0) { alert('最低1つのカテゴリを選択してください'); return; }
+
+  questions = shuffle(pool).slice(0, 10).map(country => {
+    const qtype = enabledTypes[Math.floor(Math.random() * enabledTypes.length)];
+    return { country, qtype };
+  });
+  qIdx = 0; score = 0; correct = 0;
+
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  document.getElementById('weakCount').textContent = weakCountries.length;
+  showQuestion();
+}
+
+function showQuestion() {
+  const { country, qtype } = questions[qIdx];
+  document.getElementById('qProgress').textContent = `${qIdx + 1}/10`;
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('nextBtn').classList.add('hidden');
+  document.getElementById('qFeedback').textContent = '';
+
+  let qText, correctAnswer, optionsFn;
+
+  if (qtype === 'cap') {
+    document.getElementById('qType').textContent = '首都クイズ';
+    qText = `「${country.name}」の首都は？`;
+    correctAnswer = country.cap;
+    const decoys = shuffle(pool.filter(c => c.name !== country.name)).slice(0, 3).map(c => c.cap);
+    const opts = shuffle([correctAnswer, ...decoys]);
+    renderOptions(opts, correctAnswer, country);
+  } else {
+    const typeLabels = { pop: '人口', gdp: 'GDP', area: '面積' };
+    document.getElementById('qType').textContent = typeLabels[qtype] + '比較クイズ';
+    // Pick 4 countries, ask which is largest
+    const selected = shuffle([country, ...shuffle(pool.filter(c => c.name !== country.name)).slice(0, 3)]);
+    const sorted = [...selected].sort((a, b) => b[qtype] - a[qtype]);
+    const winner = sorted[0];
+    qText = `${typeLabels[qtype]}が最も${qtype === 'gdp' ? '大きい' : qtype === 'area' ? '広い' : '多い'}国は？`;
+    const opts = selected.map(c => c.name);
+    renderOptions(opts, winner.name, winner);
+  }
+  document.getElementById('qText').textContent = qText;
+}
+
+function renderOptions(opts, correct, country) {
+  const container = document.getElementById('optionBtns');
+  container.innerHTML = opts.map(opt => `
+    <button onclick="answer('${opt.replace(/'/g, "\\'")}', '${correct.replace(/'/g, "\\'")}', '${country.name.replace(/'/g, "\\'")}', this)"
+      class="bg-gray-700 hover:bg-blue-700 text-white font-bold py-3 px-2 rounded-xl text-sm transition"
+      aria-label="選択肢: ${opt}">${opt}</button>
+  `).join('');
+}
+
+function answer(selected, correctAns, countryName, btn) {
+  const btns = document.querySelectorAll('#optionBtns button');
+  btns.forEach(b => b.disabled = true);
+  if (selected === correctAns) {
+    correct++;
+    score += 10;
+    btn.classList.add('bg-green-600');
+    document.getElementById('qFeedback').innerHTML = '<span class="text-green-400">✓ 正解！</span>';
+    // Remove from weak
+    weakCountries = weakCountries.filter(w => w !== countryName);
+  } else {
+    btn.classList.add('bg-red-600');
+    btns.forEach(b => { if (b.textContent === correctAns) b.classList.add('bg-green-600'); });
+    document.getElementById('qFeedback').innerHTML = `<span class="text-red-400">✗ 不正解（正解: ${correctAns}）</span>`;
+    if (!weakCountries.includes(countryName)) weakCountries.push(countryName);
+  }
+  localStorage.setItem('gdpquiz_weak', JSON.stringify(weakCountries));
+  document.getElementById('weekCount').textContent;
+  document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+function nextQuestion() {
+  qIdx++;
+  if (qIdx >= questions.length) {
+    showResult();
+  } else {
+    showQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  document.getElementById('rCorrect').textContent = `${correct}/10`;
+  document.getElementById('rAccuracy').textContent = (correct * 10) + '%';
+  document.getElementById('rWeak').textContent = weakCountries.length;
+
+  if (weakCountries.length > 0) {
+    document.getElementById('weakCountries').innerHTML = `<div class="font-bold text-red-400 mb-1">弱点国:</div>${weakCountries.map(w => `<span class="inline-block bg-red-900 text-red-200 px-2 py-0.5 rounded mr-1 mb-1 text-xs">${w}</span>`).join('')}`;
+    document.getElementById('reviewBtn').classList.remove('hidden');
+  } else {
+    document.getElementById('weakCountries').textContent = '';
+    document.getElementById('reviewBtn').classList.add('hidden');
+  }
+
+  // Save score
+  const key = difficulty;
+  if (!scoreData[key] || correct > scoreData[key]) {
+    scoreData[key] = correct;
+    localStorage.setItem('gdpquiz_scores', JSON.stringify(scoreData));
+  }
+}
+
+function reviewWeak() {
+  // Build questions focused on weak countries
+  const weakPool = COUNTRIES.filter(c => weakCountries.includes(c.name));
+  if (weakPool.length === 0) return;
+  pool = weakPool;
+  const enabledTypes = QTYPES.filter(t => document.getElementById('q' + t.charAt(0).toUpperCase() + t.slice(1)).checked);
+  questions = shuffle(weakPool).slice(0, Math.min(10, weakPool.length)).map(country => ({
+    country,
+    qtype: enabledTypes[Math.floor(Math.random() * enabledTypes.length)]
+  }));
+  qIdx = 0; score = 0; correct = 0;
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  showQuestion();
+}
+
+function showSetup() {
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('setupScreen').classList.remove('hidden');
+  renderScoreBoard();
+}
+
+function renderScoreBoard() {
+  const el = document.getElementById('scoreBoard');
+  const entries = Object.entries(scoreData);
+  if (entries.length === 0) { el.textContent = 'まだ記録がありません'; return; }
+  const labels = { easy: '初級', medium: '中級', hard: '上級' };
+  el.innerHTML = entries.map(([k, v]) => `<div class="flex justify-between py-1 border-b border-gray-700"><span>${labels[k] || k}</span><span class="font-bold text-yellow-400">${v}/10問</span></div>`).join('');
+}
+
+renderScoreBoard();
+</script>
+</body>
+</html>
